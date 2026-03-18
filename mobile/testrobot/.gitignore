@@ -1,0 +1,28 @@
+# --- Robot Framework Outputs ---
+results/
+result/
+log.html
+report.html
+output.xml
+*.png
+*.jpg
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# --- Operating System ---
+.DS_Store
+Thumbs.db
+__MACOSX/
+
+# --- IDE (VS Code / PyCharm) ---
+.vscode/
+.idea/
+
+# --- Mobile Testing Artifacts ---
+# ถ้าคุณไม่อยากให้ไฟล์ .apk ติดขึ้นไปบน Git (เพราะไฟล์มันใหญ่) ให้ Uncomment บรรทัดล่างนี้ครับ
+# *.apk
