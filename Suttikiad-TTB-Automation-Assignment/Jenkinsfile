@@ -3,48 +3,49 @@ pipeline {
 
     parameters {
         booleanParam(name: 'RUN_MOBILE', defaultValue: false,
-                     description: 'รันเทสมือถือด้วย (ต้องมี Appium server + emulator/เครื่องจริงบน agent)')
+                     description: 'Also run mobile tests (needs Appium server and emulator/device on the agent)')
+    }
+
+    environment {
+        PROJECT_DIR = 'Suttikiad-TTB-Automation-Assignment'
     }
 
     stages {
         stage('Checkout Code From Git') {
             steps {
-                // ดึงโค้ดจาก repo ที่ตั้งไว้ใน Jenkins job
                 checkout scm
             }
         }
 
         stage('Run Test Automate') {
             steps {
-                // 1) ติดตั้ง library ลงใน virtualenv
-                sh '''
-                    python3 -m venv venv
-                    . venv/bin/activate
-                    pip install --upgrade pip
-                    pip install -r webapp/testrobot/requirements.txt
-                '''
-
-                // 2) รันเทสเว็บ + API + ข้อ 1, 6
-                //    catchError = ถ้ามีเทสพัง ให้ build เป็น UNSTABLE แล้วไปต่อ stage ถัดไป (จะได้ส่งผลได้)
-                catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                dir(env.PROJECT_DIR) {
                     sh '''
+                        python3 -m venv venv
                         . venv/bin/activate
-                        cd webapp/testrobot
-                        robot --variable BROWSER:headlesschrome \
-                              --outputdir results --xunit xunit.xml testcase
+                        pip install --upgrade pip
+                        pip install -r webapp/testrobot/requirements.txt
                     '''
-                }
 
-                // 3) เทสมือถือ รันเมื่อติ๊ก RUN_MOBILE เท่านั้น
-                script {
-                    if (params.RUN_MOBILE) {
-                        catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
-                            sh '''
-                                . venv/bin/activate
-                                pip install -r mobile/testrobot/requirements.txt
-                                cd mobile/testrobot
-                                robot --outputdir results --xunit xunit.xml testcases
-                            '''
+                    catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                        sh '''
+                            . venv/bin/activate
+                            cd webapp/testrobot
+                            robot --variable BROWSER:headlesschrome \\
+                                  --outputdir results --xunit xunit.xml testcase
+                        '''
+                    }
+
+                    script {
+                        if (params.RUN_MOBILE) {
+                            catchError(buildResult: 'UNSTABLE', stageResult: 'FAILURE') {
+                                sh '''
+                                    . venv/bin/activate
+                                    pip install -r mobile/testrobot/requirements.txt
+                                    cd mobile/testrobot
+                                    robot --outputdir results --xunit xunit.xml testcases
+                                '''
+                            }
                         }
                     }
                 }
@@ -53,10 +54,8 @@ pipeline {
 
         stage('Send Result To Jenkins') {
             steps {
-                // แสดงผลเทสในหน้า Jenkins (ใช้ JUnit plugin ที่มากับ Jenkins)
-                junit allowEmptyResults: true, testResults: '**/results/xunit.xml'
-                // เก็บไฟล์ report/log ไว้ให้ดาวน์โหลด
-                archiveArtifacts artifacts: '**/results/*', allowEmptyArchive: true
+                junit allowEmptyResults: true, testResults: '**/testrobot/results/xunit.xml'
+                archiveArtifacts artifacts: '**/testrobot/results/*', allowEmptyArchive: true
             }
         }
     }
